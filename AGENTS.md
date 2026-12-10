@@ -190,6 +190,11 @@ tests and newer scripts carry a short header with a copyright line and
 Commit messages are one line in the imperative, without a full stop:
 `Mount sysfs read-only inside a target`.
 
+**No self-attribution.** Agents do not add `Co-Authored-By`, "Generated
+with" or any other line that names a model, an assistant or its provider,
+in commit messages, changelogs, comments or anywhere else. The project
+does not endorse specific models or providers.
+
 ## Testing
 
 `make check` runs everything through Automake's test harness.
