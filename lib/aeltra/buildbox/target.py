@@ -105,8 +105,8 @@ class BuildBoxTarget:
         os.environ[cls.CREATING_ENV] = os.path.realpath(target_dir)
 
         try:
-            image_gen = BuildBoxGenerator(**kwargs)
-            image_gen.prepare(target_dir, target_name)
+            image_gen = BuildBoxGenerator(target_name, **kwargs)
+            image_gen.prepare(target_dir)
 
             with Sysroot(target_dir):
                 for specfile in specs:

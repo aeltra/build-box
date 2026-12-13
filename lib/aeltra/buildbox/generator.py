@@ -47,25 +47,14 @@ class BuildBoxGenerator(ImageGenerator):
         """
     )
 
-    ETC_TARGET_TEMPLATE = textwrap.dedent(
-        """\
-        TARGET_ID={target_id}
-        TARGET_MACHINE={machine}
-        TARGET_TYPE={target_type}
-        TOOLS_TYPE={tools_type}
-        """
-    )
+    def __init__(self, target_id, **kwargs):
+        # The image generator writes /etc/target before the first package,
+        # which makes aept install the C library with the exec redirect.
+        super().__init__(build_box_target=target_id, **kwargs)
+    #end function
 
-    def prepare(self, sysroot, target_id):
+    def prepare(self, sysroot):
         super().prepare(sysroot)
-
-        etc_target = os.path.join(sysroot, "etc", "target")
-        with open(etc_target, "w+", encoding="utf-8") as f:
-            f.write(
-                self.ETC_TARGET_TEMPLATE.format(
-                    target_id=target_id, **self.context
-                )
-            )
 
         username = pwd.getpwuid(os.getuid()).pw_name
 

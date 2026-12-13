@@ -6,7 +6,7 @@ Build-Depends:
  debhelper (>= 10),
  dh-python,
  python3-aeltra-distro-info (>= 1.14.0),
- python3-aeltra-image-gen (>= 1.14.0),
+ python3-aeltra-image-gen (>= 1.20.8),
  python3-aeltra-misc (>= 1.4.2),
  python3-all,
  python3-build,
@@ -20,10 +20,10 @@ Architecture: any
 Depends: ${python3:Depends}, ${shlibs:Depends}, ${misc:Depends},
  aeltra-repo-keys,
  mount,
- aept (>= 0.9.0),
+ aept (>= 0.12.0),
  python3-aeltra-misc (>= 1.4.2),
  python3-aeltra-distro-info (>= 1.14.0),
- python3-aeltra-image-gen (>= 1.14.0),
+ python3-aeltra-image-gen (>= 1.20.8),
  qemu-user-binfmt,
  usign
 Description: management utility for Aeltra OS build chroots

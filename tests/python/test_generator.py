@@ -9,6 +9,7 @@ import pytest
 from aeltra.buildbox import generator as generator_module
 from aeltra.buildbox.generator import BuildBoxGenerator
 from aeltra.buildbox.misc.paths import Paths
+from aeltra.osimage import generator as image_gen_module
 
 
 @pytest.fixture
@@ -23,7 +24,9 @@ def generator(monkeypatch, tmp_path):
     monkeypatch.setattr(
         Paths, "homedir", staticmethod(lambda: str(tmp_path / "home"))
     )
-    return BuildBoxGenerator(release="ollie", arch="s390x", libc="musl")
+    return BuildBoxGenerator(
+        "mybox", release="ollie", arch="s390x", libc="musl"
+    )
 
 
 def write_auth_file(tmp_path):
@@ -45,10 +48,48 @@ def mode(path):
     return stat.S_IMODE(os.lstat(path).st_mode)
 
 
-def test_prepare_writes_the_target_description(generator, sysroot):
-    generator.prepare(str(sysroot), "mybox")
+def test_the_image_generator_makes_the_root_a_build_box_target(generator):
+    # It writes /etc/target before the first package is installed.
+    assert generator._build_box_target == "mybox"
 
-    lines = (sysroot / "etc" / "target").read_text().splitlines()
+
+@pytest.fixture
+def full_prepare(monkeypatch, tmp_path):
+    """Prepare a fresh root with the image generator's own steps, aept
+    left out. Gives the root and what /etc/target held when aept ran."""
+    root = tmp_path / "fresh"
+    root.mkdir()
+    seen = []
+
+    def run(sysroot, prog, cmd, **kwargs):
+        seen.append((root / "etc" / "target").read_text())
+
+    monkeypatch.setattr(
+        Paths, "cache_dir", staticmethod(lambda: str(tmp_path / "cache"))
+    )
+    monkeypatch.setattr(
+        Paths, "homedir", staticmethod(lambda: str(tmp_path / "home"))
+    )
+    monkeypatch.setattr(image_gen_module.Subprocess, "run", staticmethod(run))
+    monkeypatch.setattr(
+        image_gen_module.ImageGenerator, "_lookup_sources",
+        lambda self, *args: []
+    )
+
+    def prepare():
+        BuildBoxGenerator(
+            "mybox", release="ollie", arch="s390x", libc="musl"
+        ).prepare(str(root))
+        return root, seen
+    #end inline function
+
+    return prepare
+
+
+def test_prepare_writes_the_target_description(full_prepare):
+    root, seen = full_prepare()
+
+    lines = seen[0].splitlines()
     assert lines[0] == "TARGET_ID=mybox"
     assert "TARGET_MACHINE=s390x" in lines
     assert any(l.startswith("TARGET_TYPE=") for l in lines)
@@ -56,7 +97,7 @@ def test_prepare_writes_the_target_description(generator, sysroot):
 
 
 def test_prepare_creates_a_private_per_target_home(generator, sysroot):
-    generator.prepare(str(sysroot), "mybox")
+    generator.prepare(str(sysroot))
 
     user = pwd.getpwuid(os.getuid()).pw_name
     assert mode(sysroot / "home") == 0o755
@@ -65,7 +106,7 @@ def test_prepare_creates_a_private_per_target_home(generator, sysroot):
 
 def test_prepare_points_the_package_cache_into_the_real_home(
         generator, sysroot, tmp_path):
-    generator.prepare(str(sysroot), "mybox")
+    generator.prepare(str(sysroot))
 
     user = pwd.getpwuid(os.getuid()).pw_name
     link = sysroot / ".pkg-cache"
@@ -76,7 +117,7 @@ def test_prepare_points_the_package_cache_into_the_real_home(
 def test_prepare_leaves_an_existing_package_cache_link_alone(generator, sysroot):
     (sysroot / ".pkg-cache").symlink_to("/somewhere/else")
 
-    generator.prepare(str(sysroot), "mybox")
+    generator.prepare(str(sysroot))
 
     assert os.readlink(sysroot / ".pkg-cache") == "/somewhere/else"
 
@@ -100,10 +141,10 @@ def test_aept_is_given_the_auth_file_when_there_is_one(generator, tmp_path):
 
 
 def test_the_auth_file_is_not_written_into_the_sysroot(
-        generator, sysroot, tmp_path):
+        full_prepare, tmp_path):
     write_auth_file(tmp_path)
 
-    generator.prepare(str(sysroot), "mybox")
+    sysroot, seen = full_prepare()
 
     # Symlinks point into the target, like .pkg-cache, and dangle here.
     files = [

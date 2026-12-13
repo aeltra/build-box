@@ -668,11 +668,12 @@ def test_init_runs_the_setuid_helper_and_relays_its_error(monkeypatch):
 class RecordingGenerator:
     calls = []
 
-    def __init__(self, **kwargs):
-        self.kwargs = kwargs
+    def __init__(self, target_id, **kwargs):
+        self.target_id = target_id
+        self.kwargs    = kwargs
 
-    def prepare(self, target_dir, target_name):
-        self.calls.append(("prepare", target_dir, target_name))
+    def prepare(self, target_dir):
+        self.calls.append(("prepare", target_dir, self.target_id))
 
     def customize(self, target_dir, specfile):
         self.calls.append(("customize", target_dir, specfile))
