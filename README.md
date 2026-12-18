@@ -28,10 +28,12 @@ never for root, and only on the caller's own targets.
 A target has the file `/etc/target`, written before the first package is
 installed. It names the target and its machine, and it is what makes aept
 install the variant of the C library with the exec redirect
-(`musl-libc-bbox`): a program that runs a common tool by its path below
-`/usr`, such as `/bin/sh` or `/usr/bin/sed`, gets the native one of the
-tools folder in place of the emulated one of the target. The packages
-built in a target depend on the clean C library all the same.
+(`musl-libc-bbox` in place of `musl-libc`, `libc6-bbox` in place of
+`libc6`): a program that runs a common tool by its path below `/usr`, such
+as `/bin/sh` or `/usr/bin/sed`, gets the native one of the tools folder in
+place of the emulated one of the target. The packages built in a target
+depend on the clean C library all the same, and install on any other
+system.
 
 ## Requirements
 
